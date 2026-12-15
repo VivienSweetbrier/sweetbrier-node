@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ω omegakeyboard</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 16px 12px 48px;
+    background: #0d0a14; color: #f2e9ff;
+    font-family: -apple-system, "Hiragino Sans", "Noto Sans", sans-serif;
+  }
+  h1 { font-size: 22px; margin: 4px 4px 2px; letter-spacing: 1px; }
+  p.sub { margin: 0 4px 14px; color: #9d8fc4; font-size: 13px; }
+  h2 {
+    font-size: 12px; text-transform: uppercase; letter-spacing: 2px;
+    color: #c9a7ff; margin: 20px 4px 8px;
+    border-bottom: 1px solid #2c2144; padding-bottom: 4px;
+  }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  button.key {
+    background: #1b1428; border: 1px solid #3a2b5c; border-radius: 12px;
+    color: #f2e9ff; padding: 10px 4px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    min-height: 74px; justify-content: center;
+  }
+  button.key:active { background: #2c1f4a; transform: scale(0.96); }
+  .glyph { font-size: 26px; line-height: 1.2; }
+  .name { font-size: 10px; color: #9d8fc4; text-align: center; line-height: 1.25; }
+  #toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px);
+    background: #c9a7ff; color: #14092b; font-weight: 700; font-size: 15px;
+    padding: 10px 22px; border-radius: 999px; opacity: 0; pointer-events: none;
+    transition: opacity .18s, transform .18s;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  footer { margin: 28px 4px 0; color: #6f6390; font-size: 11px; }
+</style>
+</head>
+<body>
+<h1>Ω omegakeyboard</h1>
+<p class="sub">tap a mark to copy it — punctuation elementals for the Sock register</p>
+
+<h2>Speech ∧ turns</h2>
+<div class="grid">
+  <button class="key" data-c="「"><span class="glyph">「</span><span class="name">speech open</span></button>
+  <button class="key" data-c="」"><span class="glyph">」</span><span class="name">speech close</span></button>
+  <button class="key" data-c="『"><span class="glyph">『</span><span class="name">nested open</span></button>
+  <button class="key" data-c="』"><span class="glyph">』</span><span class="name">nested close</span></button>
+  <button class="key" data-c="〝"><span class="glyph">〝</span><span class="name">mediated open</span></button>
+  <button class="key" data-c="〟"><span class="glyph">〟</span><span class="name">mediated close</span></button>
+  <button class="key" data-c="〽"><span class="glyph">〽</span><span class="name">next player begins</span></button>
+  <button class="key" data-c="፦"><span class="glyph">፦</span><span class="name">speaker names self</span></button>
+  <button class="key" data-c="―"><span class="glyph">―</span><span class="name">bare dialogue dash</span></button>
+</div>
+
+<h2>Logic ∧ structure</h2>
+<div class="grid">
+  <button class="key" data-c="∧"><span class="glyph">∧</span><span class="name">and</span></button>
+  <button class="key" data-c="¬"><span class="glyph">¬</span><span class="name">not</span></button>
+  <button class="key" data-c="→"><span class="glyph">→</span><span class="name">leads to</span></button>
+  <button class="key" data-c="⇒"><span class="glyph">⇒</span><span class="name">therefore strongly</span></button>
+  <button class="key" data-c="∴"><span class="glyph">∴</span><span class="name">therefore</span></button>
+  <button class="key" data-c="∵"><span class="glyph">∵</span><span class="name">because</span></button>
+</div>
+
+<h2>Uncertainty ∧ tone</h2>
+<div class="grid">
+  <button class="key" data-c="՞"><span class="glyph">՞</span><span class="name">inline doubt</span></button>
+  <button class="key" data-c="՛"><span class="glyph">՛</span><span class="name">inline stress</span></button>
+  <button class="key" data-c="‽"><span class="glyph">‽</span><span class="name">incredulity</span></button>
+  <button class="key" data-c="⸘"><span class="glyph">⸘</span><span class="name">incredulity incoming</span></button>
+  <button class="key" data-c="؟"><span class="glyph">؟</span><span class="name">doubt / irony flag</span></button>
+  <button class="key" data-c="܍"><span class="glyph">܍</span><span class="name">provenance uncertain</span></button>
+</div>
+
+<h2>Attention ∧ asides</h2>
+<div class="grid">
+  <button class="key" data-c="※"><span class="glyph">※</span><span class="name">gremlin note anchor</span></button>
+  <button class="key" data-c="☞"><span class="glyph">☞</span><span class="name">look here</span></button>
+</div>
+
+<h2>Breaks ∧ repeats</h2>
+<div class="grid">
+  <button class="key" data-c="⁂"><span class="glyph">⁂</span><span class="name">soft section break</span></button>
+  <button class="key" data-c="፨"><span class="glyph">፨</span><span class="name">hard section break</span></button>
+  <button class="key" data-c="༴"><span class="glyph">༴</span><span class="name">as before / refrain</span></button>
+  <button class="key" data-c="〃"><span class="glyph">〃</span><span class="name">ditto</span></button>
+</div>
+
+<h2>Titles ∧ embeddings</h2>
+<div class="grid">
+  <button class="key" data-c="《"><span class="glyph">《</span><span class="name">work title open</span></button>
+  <button class="key" data-c="》"><span class="glyph">》</span><span class="name">work title close</span></button>
+  <button class="key" data-c="༈"><span class="glyph">༈</span><span class="name">embedded text mark</span></button>
+  <button class="key" data-c="᠀"><span class="glyph">᠀</span><span class="name">transmission opens</span></button>
+</div>
+
+<div id="toast">copied</div>
+<footer>stolen fair and square from a dozen writing systems · convergence is data</footer>
+
+<script>
+  const toast = document.getElementById('toast');
+  let t;
+  document.querySelectorAll('button.key').forEach(b => {
+    b.addEventListener('click', async () => {
+      const c = b.getAttribute('data-c');
+      try { await navigator.clipboard.writeText(c); }
+      catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = c; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); ta.remove();
+      }
+      toast.textContent = c + ' copied';
+      toast.classList.add('show');
+      clearTimeout(t); t = setTimeout(() => toast.classList.remove('show'), 900);
+    });
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+pydantic
+fpdf2
+ollama
+openai
+python-dotenv
