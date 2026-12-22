@@ -1,99 +1,69 @@
-# The Eleven Dimensional Spreadsheet: proof of concept
+# Eleven-Entry Bookkeeping & Post-Quantum Migration Engine (`11d-spreadsheet-poc`)
 
-A tiny, runnable demonstration of higher dimensional bookkeeping: a shared
-ledger whose entries are only real when they post consistently on all
-eleven axes, so that safety does not depend on trusting the poster.
+A runnable, deterministic verification ledger whose entries only post when all **eleven canonical axes** verify cleanly — spanning the zero-dependency v1 proof of concept (`ledger.py`, `demo.py`), the production SQLite WAL + `Ed25519` engine (`ledger_v2.py`), *Norme Francotrope* delegation mandates (`nf11_francotrope.py`), and **zero-breaking-change Post-Quantum Cryptography (NIST FIPS 205 `SLH-DSA-SHA2-128f`)** (`pq_slh_dsa_fips205.py`, `pq_ledger_v2.py`).
 
-Run it:
+Whitepaper: [`eleven-entry-bookkeeping-whitepaper.md`](eleven-entry-bookkeeping-whitepaper.md) ([PDF](eleven-entry-bookkeeping-whitepaper.pdf))
+
+## Quickstart & Verification
 
 ```bash
+# 1. Zero-dependency v1 proof of concept (honest entries + refused attack vectors)
 python3 demo.py
+
+# 2. Classifier -> 11D ledger demo (verdicts posted into the book; Axis 10 refusal)
+python3 classifier_11d_demo.py
+
+# 3. Production v2 + NF-11 + NIST FIPS 205 (SLH-DSA-SHA2-128f) adversarial & ACVP KAT test suite
+pip install cryptography pytest
+pytest tests -v
 ```
 
-`ledger.py` is the book and its checker. `demo.py` posts honest entries
-among three Winnipeg food banks (including a loan that stands owed, and
-its forgiveness), reads an old entry under drifted definitions, and then
-attempts seven dishonest or careless entries. Each is refused by a
-different axis.
+> **Note on dependencies & cryptographic scope:**
+> - `pq_slh_dsa_fips205.py` is **100% Python standard library** (`hashlib`, `hmac`, `os`), passes official **NIST ACVP `SLH-DSA-keyGen-FIPS205` Known-Answer Tests** (`tgId=3, tcId=21`), and relies strictly on `SHA-256` hash security (no lattice or RSA/ECC assumptions).
+> - `pq_slh_dsa_fips205.py` is explicitly engineered as a **pure-Python reference and verification implementation** (not constant-time C/Rust). For production high-value signing environments requiring local timing/cache side-channel hardening, swap the signing backend to a constant-time FIPS-205 module (e.g. `liboqs`) while keeping the Axis 9 envelope, downgrade refusal, and replay verifier intact.
+> - `ledger_v2.py`, `nf11_francotrope.py`, and `pq_ledger_v2.py` use Python's `cryptography` library for party-held `Ed25519` keys and `Scrypt + AES-256-GCM` encrypted key backups (`BookV2` and `PostQuantumBook` hold **zero private keys**).
 
-## The eleven dimensions
+## Components
 
-1. **Debit account**: where the value leaves. (Classical.)
-2. **Credit account**: where the value arrives. (Classical.)
-3. **Forgiveness**: the entry's grace standing, one of *owed* (it creates
-   an obligation), *settled* (complete in itself, or discharging one), or
-   *forgiven* (it releases an obligation without settlement). The third
-   axis of bookkeeping is forgiveness (Christopher's summary, Oct 24,
-   2026). Double entry had only the first two axes and arithmetic, so its
-   books could balance or fail to balance, and nothing in them could ever
-   be forgiven, only settled. A *forgiven* entry is checked hard: it must
-   rest on the obligation it releases, reverse it exactly, and that
-   obligation must actually stand as owed. Counterfeit grace, forgiving
-   what was never owed in order to rewrite a settled entry, is refused.
-4. **Amount**: how much moved. (Classical.)
-5. **Provenance**: the earlier entry this one rests on, or GENESIS. The
-   chain must walk back and terminate; a cyclic or dangling chain is the
-   bookkeeping form of defining a word with itself.
-6. **Author**: who posted it, as a matter of record, not memory.
-7. **Reason**: why it exists, stated at posting time.
-8. **Consent**: every party who agreed, and under what mandate. Everyone
-   the movement names must have agreed to what it says.
-9. **Definition version**: what the words in the entry meant on the day
-   it was posted, under the version of the shared definitions then in
-   force. Meanings drift; the version pins them, and reading an old entry
-   under new meanings is flagged rather than silently wrong.
-10. **Momentum** (Ijiri's dimension): where the arrangement is heading,
-    declared in advance as the projected size of the next movement along
-    the chain, and checked when that movement arrives. A trajectory is a
-    promise the book can audit. One exception, visible on axis 3: a
-    forgiveness entry may break a trajectory, because grace is the entry
-    that releases an obligation without lying about it.
-11. **Receipt** (Grigg's dimension): one countersigned record, held in
-    common. Both parties sign the same receipt; if either side's private
-    copy is later altered, it stops verifying against the common record.
+| File | Role |
+| :--- | :--- |
+| `ledger.py` & `demo.py` | v1 pure-stdlib proof of concept (keyed HMAC countersignatures, 8 attack vectors refused) |
+| `classifier_11d_demo.py` | Classifier-to-11D ledger demonstration (verdicts posted into the book; BSA-R claim refused on Axis 10) |
+| `ledger_v2.py` | Production SQLite WAL append-only ledger (`BEFORE UPDATE/DELETE` abort triggers, party-held `Ed25519`, `Scrypt + AES-256-GCM` backup ritual, canonical Axis 11 one-time obligation discharge) |
+| `pq_slh_dsa_fips205.py` | Zero-dependency **NIST FIPS 205 `SLH-DSA-SHA2-128f`** stateless hash-based signatures (`32B` PK, `17,088B` sig, SHA-2 midstate caching) |
+| `pq_ledger_v2.py` | Non-breaking PQ upgrade wrapping `ledger_v2.py`: **Axis 9 pinned crypto-suite versioning** (`classical-ed25519-v2` → `hybrid-ed25519-slhdsa-sha2-128f-v1`), append-only dual-signed `PQKeyBinding`, signature-stripping / downgrade refusal, mixed classical + PQ historical replay |
+| `nf11_francotrope.py` | *Norme Francotrope* (`NF-11`): party-signed delegation chains (`Mandat`), monotonic capability attenuation, express forgiveness guards, and 4-standard accounting crosswalk (`OQLF` / `SYSCOHADA` / `NCECF-IGRF` / `PCG`) |
+| `tests/` | `test_ledger_v2.py`, `test_nf11_francotrope.py`, `test_pq_ledger_v2.py` (adversarial + NIST ACVP KAT suite; optional `one-big-backend` X-Road test skips cleanly on standalone clones) |
 
-Every entry also carries *posted at*, when it was posted. Time is the
-book's index, the surface the other eleven stand on, not one of the axes.
+## The Eleven Canonical Axes (`ledger_v2.py` & `pq_ledger_v2.py`)
 
-Axes 5 to 9 are the testimony dimensions of the higher dimensional
-bookkeeping plan (Oct 23, 2026); axes 10 and 11 are the deal dimensions
-of its [D:E:A:L] addendum; axes 1, 2 and 4 are classical double entry;
-axis 3 is placed by Christopher's own summary of the system.
+1. **`debit_account`** — Registered account from which value or obligation leaves (`debit != credit`).
+2. **`credit_account`** — Registered account at which value or obligation arrives.
+3. **`amount` (`amount_minor` + `unit`)** — Strictly positive integer minor units (no floats, booleans, `NaN`, or sign flips).
+4. **`posted_at`** — Timezone-aware UTC ISO-8601 timestamp.
+5. **`provenance`** — Prior entry ID or `GENESIS`; must walk back acyclically to `GENESIS`.
+6. **`author`** — Registered party who authored and posted the entry.
+7. **`reason`** — Non-empty stated purpose, frozen at posting time.
+8. **`consent`** — Bilateral counterparty consent verified via party-held `Ed25519` (and `SLH-DSA-SHA2-128f` under PQ Axis 9 suites) over `receipt_sha256`.
+9. **`definition_version`** — Content-addressed terminology & cryptographic-suite registry (`A = A` lock); symmetric diffs flag added/removed/redefined terms and prevent PQ-to-classical downgrade attacks.
+10. **`momentum` (`momentum_minor`)** — Ijiri's declared trajectory: projected size of the next movement along the provenance chain (sole exception: genuine Axis 11 forgiveness).
+11. **`forgiveness`** — Closing standing (`owed`, `settled`, or `forgiven`) backed by an atomic one-time obligation discharge ledger (refuses counterfeit grace and repeatable forgiveness double-spends).
 
-## A note on the list itself
-
-The plan documents preserved the five testimony dimensions and the two
-deal dimensions by name, but the tweet storm in which the full eleven
-were first enumerated (Oct 24, 2026) was never copied into the workspace.
-This proof of concept therefore carries the list as a reconstruction:
-the classical axes are what double entry has always posted, the seven
-named dimensions are the ones the written record kept, and the third
-axis is placed by the author's own one line summary, "the third
-dimension of bookkeeping is forgiveness," recovered from the Oct 24,
-2026 log. If the original storm surfaces with a different decomposition,
-the list should be corrected against it: provenance first, including for
-the spreadsheet's own spec.
+> *Schema lineage note:* Earlier Oct 2026 prose (`eleven-entry-bookkeeping-whitepaper.md` v1) listed forgiveness on Axis 3 (`"the third axis of bookkeeping is forgiveness"`). In `ledger_v2.py` and `pq_ledger_v2.py`, code and schema standardize on **Axis 11 = forgiveness** so existing serialized entries stay canonical and forgiveness closes the book; `LEGACY_PROSE_AXIS_ALIASES` resolves any legacy Axis-3 document loudly (`LegacyAxisAliasError`) instead of silently.
 
 ## The safety claim, stated precisely
 
-This is bookkeeping as a trustless safety tool. A two column ledger can
-only catch arithmetic errors. An eleven dimensional ledger refuses:
+This is bookkeeping as a deterministic safety tool. A two-column ledger can only catch arithmetic errors. An eleven-entry ledger deterministically refuses:
 
-- movements on accounts that do not exist, and non positive amounts
-- provenance that dangles, or that cycles instead of terminating
-- movements lacking the consent of a party they touch
-- entries posted under unregistered or drifted definitions
-- continuations that break a trajectory declared in advance
-- grace claimed over an entry that never stood as owed, or in any amount
-  other than the obligation's own
-- records whose copy on one side no longer matches the common receipt
-- edits: the book is append only, and corrections, including forgiveness,
-  are new entries that cite the original
+- movements on unknown accounts, wash transfers, floats, and non-positive amounts
+- provenance that dangles or cycles instead of terminating at `GENESIS`
+- movements lacking party-held asymmetric signatures from every touched counterparty
+- entries posted under unregistered or drifted definitions, or stripped of PQ signatures on a PQ-pinned Axis 9 suite
+- continuations that silently break a declared momentum trajectory
+- counterfeit grace (forgiving what never stood as owed) or repeatable forgiveness replays under fresh entry IDs
+- silent edits or out-of-band SQLite tampering (`BEFORE UPDATE/DELETE` triggers + hash-chain replay from `GENESIS`)
 
-To post a lie, a poster must satisfy all of these at once, against
-counterparties holding the same receipt. The demo's closing line is the
-thesis: at that point the distinction between forging the book and
-keeping it honestly has quietly disappeared.
+To post a lie, a poster must satisfy all eleven axes at once against counterparties holding the same cryptographic receipt. At that point, the distinction between forging the book and keeping it honestly disappears.
 
 ## License
 
