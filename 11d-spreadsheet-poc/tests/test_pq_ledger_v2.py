@@ -9,6 +9,7 @@ Adversarial & NIST Known-Answer Test Suite for Sweetbrier Post-Quantum Infrastru
 
 from __future__ import annotations
 
+import hashlib
 import sys
 import unittest
 from pathlib import Path
@@ -72,6 +73,88 @@ class TestPostQuantumInfrastructure(unittest.TestCase):
             tampered = bytearray(sig)
             tampered[idx] ^= 0x01
             self.assertFalse(slh.slh_verify(msg, bytes(tampered), pk, ctx_bytes=ctx))
+
+    def test_01b_cross_impl_fips205_acvp_and_circl_vectors(self) -> None:
+        # 1. Official NIST ACVP SLH-DSA-sigGen-FIPS205-tr1 (tgId=3, tcId=15, internal, 17,088B exact)
+        acvp_msg = bytes.fromhex("4F")
+        acvp_sk = bytes.fromhex(
+            "7CF055A8BB0573F9557E195B4AE642D9B711D836FCF8C0F58DA6F8839591741A"
+            "355442CB15A5F75267828614195A0F93DF854B3331E8A141C22818F38ED64A21"
+        )
+        acvp_pk = bytes.fromhex("355442CB15A5F75267828614195A0F93DF854B3331E8A141C22818F38ED64A21")
+        acvp_sig = slh.slh_sign_internal(acvp_msg, acvp_sk)
+        self.assertEqual(len(acvp_sig), 17088)
+        self.assertEqual(
+            hashlib.sha256(acvp_sig).hexdigest(),
+            "f38d7cbf843dc2c6bbd6e035e7022e5afaec30b41b0d5c91519b4f560a37243c",
+        )
+        self.assertEqual(acvp_sig[:16].hex(), "105b03c37831dc972523e36420f8e102")
+        self.assertEqual(acvp_sig[-16:].hex(), "622d4ff27d6555e596c44d2736023c82")
+        self.assertTrue(slh.slh_verify_internal(acvp_msg, acvp_sig, acvp_pk))
+
+        # 2. Cloudflare CIRCL 1.6.5 cross-implementation keygen + pure external sign
+        circl_sk, circl_pk = slh.slh_keygen_internal(
+            bytes.fromhex("57111d1a8bb52c34bfd7bf897d51efdd"),
+            bytes.fromhex("a226deaf8b467a07d4e9146ec34b4cbe"),
+            bytes.fromhex("0e2d0d6d89aa2400ebd584e5da7d2cd2"),
+        )
+        self.assertEqual(
+            circl_pk.hex(),
+            "0e2d0d6d89aa2400ebd584e5da7d2cd2d936f7d1e3ee06c2a37d82e67e8dd66b",
+        )
+        circl_sig = slh.slh_sign(b"", circl_sk, ctx_bytes=b"", deterministic=True)
+        self.assertEqual(
+            hashlib.sha256(circl_sig).hexdigest(),
+            "51118a06bfbf1053dbdb1229edb26caea7af56aba7d3977d688d9115c42d904d",
+        )
+        self.assertTrue(slh.slh_verify(b"", circl_sig, circl_pk, ctx_bytes=b""))
+
+        # 3. Hedged internal & variable-context (ctx_len=1, 75, 168) external FIPS 205 vectors
+        int_sig = slh.slh_sign_internal(
+            bytes.fromhex("ee"),
+            bytes.fromhex(
+                "136ba9644148d177582503a6320076c4b903f72327d3c8ee92f6eeeab9983941"
+                "b62a91cdaa4d3f60683fb2ce4963bbfc0f9f57048c6160307a52732d5afc57c9"
+            ),
+            addrnd=bytes.fromhex("cd7f35fd30dd436d7fd59fb7273047e2"),
+        )
+        self.assertEqual(
+            hashlib.sha256(int_sig).hexdigest(),
+            "ef82b6e14208b4ecaf11a2ea1fc0ae6480a128866b0ec184877ae970d056350f",
+        )
+        ext_vectors = [
+            (
+                "a3023e56689b20907f0f6fa0e67f4a91aa338d0c8f06e66c445a6be8cafc5275ba111ea30641dee6687ca61a17a8c98797f6b7789184cec1a5",
+                "bd",
+                "25858ea38905f9da6ea6c7866a7409cd1f915dc88cb0dda0ed71d6227bfc04c144984681890c25298649b006e28862ab6eca7a0c5d0c734bb90692938ca3af06",
+                "",
+                "fc989d162e8abd9bbcc3e178709675388d0ac3fb6e7eb3278d01e72119023a89",
+            ),
+            (
+                "9a",
+                "7b844ae922ceef45c9839436778c0908012448d553dc2704a4642265493a0c7e7792795ef5d621a36f8596c7a00c298cfe3f19204a8d46f4e340c044715fcb604a3542a11808481b449263",
+                "477b864a7eb2aba731ebc71c1bb37339f16635d22067d2e670d220c354b576fdd00a4564a894c4149b56b3ba3491673eb3025ccb8e42e2c39fc3afe80299e056",
+                "5b9931ba9f9b67c56998f6de13cb15b3",
+                "ca0ebaf1e2a24c27c24916def91fab0dbecc7eb0a66ea99ab6928cbfd163c2a0",
+            ),
+            (
+                "6b",
+                "31f80045636ba3a787642d95c21baa2e854e6dc128f254fc9c99021aa5b92875a27383f7ae83a02feba7bde54941f2ff2c9d4395d36879b4f0aec9039a8e4e444977d7b51ad6cbc8e34129a2a745aa659d9ca9f4fe71ec7a289ece7a4c8470154a652bf4a6909cd5914107c0e2a253bf2815880aa499a9746b7e45b6ac5d0aea010c44fa04d37a26a74d8da7e658f86e557bd7566f71228f5f2fc721b643221fe9ed18db10a83a00",
+                "5549478a0ae4026f9b07d46537d59a7855a33fd4e51d2214b5b18b8b986a4f4af77bc62809a4339ffcfacf7df3d819e74649c22db660b1f470b911abbd373250",
+                "c12a7fca904da558fc12f88a6d5dc506",
+                "ecc0448f3410fd6ff28f6e660121a4becfefafaf4bbf6a375d0c0bc467031d0a",
+            ),
+        ]
+        for msg_h, ctx_h, sk_h, rnd_h, exp_sha in ext_vectors:
+            m_b = bytes.fromhex(msg_h)
+            c_b = bytes.fromhex(ctx_h)
+            sk_b = bytes.fromhex(sk_h)
+            rnd_b = bytes.fromhex(rnd_h) if rnd_h else None
+            m_prime = bytes([0, len(c_b)]) + c_b + m_b
+            s_b = slh.slh_sign_internal(m_prime, sk_b, addrnd=rnd_b)
+            self.assertEqual(hashlib.sha256(s_b).hexdigest(), exp_sha)
+            self.assertTrue(slh.slh_verify(m_b, s_b, sk_b[32:64], ctx_bytes=c_b))
+            self.assertFalse(slh.slh_verify(m_b, s_b, sk_b[32:64], ctx_bytes=c_b + b"\x00"))
 
     def test_02_axis9_rotation_downgrade_defense_and_mixed_replay(self) -> None:
         book = PostQuantumBook(":memory:", tenant_id="wpg-pq-corridor")
