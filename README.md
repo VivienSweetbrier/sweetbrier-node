@@ -93,3 +93,31 @@ python core/sweetbrier_islamic_compliance.py
 ## 5. License
 
 Licensed under the **GNU Affero General Public License v3.0 (AGPLv3)**. See [LICENSE](LICENSE) for full details.
+
+---
+
+## Alignment bench: what we personally propose is reinsurable
+
+This repository is the Sweetbrier testing suite: the deterministic checks,
+benchmarks, and booked-provenance machinery we use to formalize what we
+personally propose is reinsurable.
+
+Our proposal, in one line: a mixture of experts inside a harness with
+capabilities at minimum of Google Antigravity — named principal and steward,
+booked mandate, tool/permission envelope, sandboxing, provenance chain,
+artifact evidence, builder/verifier separation, independent checks, human
+gates on anything outward or irreversible, incident disclosure, stop and
+rollback, stated liability and loss bounds, audit sampling with a published
+denominator, sunset, and correction/forgiveness/seal — is the unit that can
+be bounded, sampled, and audited, and therefore the unit reinsurance could
+attach to. A single model thread cannot.
+
+The full draft standard, the harness audit it is built on, a
+three-principal / three-business economic case-study template, and the
+smallest bench test are in
+[`docs/alignment-bench/2026-12-24-alignment-bench-draft.md`](docs/alignment-bench/2026-12-24-alignment-bench-draft.md).
+
+This is a proposal we are formalizing in public. It is not legal advice, not
+a statement of current law, and not a claim of insurer acceptance, regulatory
+approval, or Google endorsement. Clauses are labelled proposal, inference, or
+unverified where they are not verified public behaviour.
